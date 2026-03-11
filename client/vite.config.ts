@@ -9,6 +9,10 @@ export default defineConfig({
       '@': resolve(__dirname, 'src')
     }
   },
+  optimizeDeps: {
+    include: ['dayjs'],
+    exclude: ['element-plus']
+  },
   server: {
     port: 5173,
     proxy: {
