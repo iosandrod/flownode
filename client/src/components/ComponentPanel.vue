@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { v4 as uuidv4 } from 'uuid';
-import { Component } from '../types';
+import { type Component } from '../types';
 
 const emit = defineEmits<{ (e: 'add-component', component: Component): void }>();
 

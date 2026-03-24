@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Component } from '../types';
+import { type Component } from '../types';
 
 const props = defineProps<{
   components: Component[];

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Component } from '../types';
+import { type Component } from '../types';
 
 const props = defineProps<{
   component: Component;

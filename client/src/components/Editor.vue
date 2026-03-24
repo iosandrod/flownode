@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import axios from 'axios';
+import { v4 as uuidv4 } from 'uuid';
 import { ElMessage } from 'element-plus';
 import ComponentPanel from './ComponentPanel.vue';
 import Canvas from './Canvas.vue';
 import PropertiesPanel from './PropertiesPanel.vue';
-import { Component } from '../types';
+import { type Component } from '../types';
 
 const MAX_HISTORY = 100;
 
@@ -19,6 +20,32 @@ const state = reactive({
   history: [[]] as Component[][],
   historyIndex: 0,
   scale: 1
+});
+
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (state.selectedIds.length > 0) {
+      handleDeleteComponents(state.selectedIds);
+    }
+  } else if (e.key === 'd' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    if (state.selectedIds.length > 0) {
+      handleDuplicateComponents(state.selectedIds);
+    }
+  } else if (e.key === 'g' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    if (state.selectedIds.length >= 2) {
+      handleGroup();
+    }
+  }
+};
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown);
 });
 
 const pushHistory = () => {
@@ -71,6 +98,29 @@ const handleUpdateComponent = (id: string, updates: Partial<Component>) => {
 const handleDeleteComponents = (ids: string[]) => {
   state.components = state.components.filter(c => !ids.includes(c.id));
   state.selectedIds = state.selectedIds.filter(id => !ids.includes(id));
+  pushHistory();
+};
+
+const handleDuplicateComponents = (ids: string[]) => {
+  const newComponents: Component[] = [];
+  const idMap: { [key: string]: string } = {};
+  
+  ids.forEach(id => {
+    const comp = state.components.find(c => c.id === id);
+    if (comp) {
+      const newId = uuidv4();
+      idMap[id] = newId;
+      newComponents.push({
+        ...JSON.parse(JSON.stringify(comp)),
+        id: newId,
+        x: (comp.x || 0) + 20,
+        y: (comp.y || 0) + 20
+      });
+    }
+  });
+  
+  state.components = [...state.components, ...newComponents];
+  state.selectedIds = newComponents.map(c => c.id);
   pushHistory();
 };
 
@@ -178,10 +228,16 @@ createNewTemplate();
         :components="state.components"
         :selected-ids="state.selectedIds"
         :scale="state.scale"
+        :canvas-width="state.canvasWidth"
+        :canvas-height="state.canvasHeight"
         @select="handleSelectComponents"
         @add="handleAddComponent"
         @update="handleUpdateComponent"
         @move="handleMoveComponent"
+        @group="handleGroup"
+        @ungroup="handleUngroup"
+        @delete="handleDeleteComponents"
+        @duplicate="handleDuplicateComponents"
       />
       <PropertiesPanel 
         :components="state.components"
